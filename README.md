@@ -42,7 +42,7 @@ Mod ma 28 modułów. Każdy włączasz osobno, a do każdego możesz przypisać 
 ## Instalacja
 
 1. Zainstaluj loader dla swojej wersji gry: [Legacy Fabric](https://legacyfabric.net/) (loader 0.20.1 lub nowszy) albo [Forge](https://files.minecraftforge.net/).
-2. Pobierz jeden plik z [wydań](https://github.com/TechAdrianPro/bulion-visuals/releases). Najnowsze wersje robocze są w [GitHub Actions](https://github.com/TechAdrianPro/bulion-visuals/actions/workflows/build.yml), w sekcji *Artifacts* wybranego uruchomienia.
+2. Pobierz jeden plik z [wydań](https://github.com/TechAdrianPro/bulion-visuals/releases). Wydanie [nightly](https://github.com/TechAdrianPro/bulion-visuals/releases/tag/nightly) ma zawsze najnowszy build z gałęzi `main`.
 3. Wrzuć go do folderu `mods` i włącz grę.
 
 | Loader | Minecraft 1.8.8 | Minecraft 1.8.9 |
@@ -84,7 +84,7 @@ tools/build-forge.sh 1.8.9
 
 Zamiast `1.8.9` możesz podać `1.8.8`. Gotowe pliki są w `build/libs/`.
 
-Kod jest wspólny dla obu loaderów. Wersja na Forge powstaje z gotowego jara Legacy Fabric przez przepisanie nazw na SRG i dołączenie Mixin. Każdy push buduje wszystkie cztery warianty, a tag `v*` tworzy wydanie z plikami i sumami SHA-256.
+Kod jest wspólny dla obu loaderów. Wersja na Forge powstaje z gotowego jara Legacy Fabric przez przepisanie nazw na SRG i dołączenie Mixin. GitHub Actions buduje wszystkie cztery warianty po każdej zmianie: push do `main` odświeża wydanie `nightly`, a tag `v*` tworzy zwykłe wydanie. Do obu dołączane są sumy SHA-256.
 
 Opis API modułów i zasady dla programistów są w [AGENTS.md](AGENTS.md).
 

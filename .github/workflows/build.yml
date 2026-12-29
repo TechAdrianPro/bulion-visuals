@@ -14,9 +14,36 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  # Tag v* to wydanie, a main aktualizuje stale dostępne wydanie "nightly".
+  RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'nightly' }}
+
+# Jary idą do GitHub Releases, a nie do artefaktów Actions, bo te mają mały wspólny limit miejsca na koncie.
 jobs:
+  prepare:
+    name: Prepare release
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create release if missing
+        run: |
+          gh release view "$RELEASE" > /dev/null 2>&1 && exit 0
+          if [ "$RELEASE" = nightly ]; then
+            gh release create nightly --prerelease --target "$GITHUB_SHA" --title "Wersja robocza" --notes "Trwa pierwsze budowanie."
+          else
+            gh release create "$RELEASE" --draft --verify-tag --title "Bulion Visuals ${RELEASE#v}" --generate-notes
+          fi
+
   build:
     name: ${{ matrix.loader }} ${{ matrix.minecraft }}
+    needs: prepare
+    if: ${{ !cancelled() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') }}
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -54,30 +81,33 @@ jobs:
           unzip -tq dist/*.jar
           (cd dist && sha256sum *.jar)
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: bulion-visuals-${{ matrix.loader }}-${{ matrix.minecraft }}
-          path: dist/*.jar
-          if-no-files-found: error
+      - name: Upload jar
+        if: github.event_name != 'pull_request'
+        run: |
+          file=$(ls dist/*.jar)
+          if [ "$RELEASE" = nightly ]; then
+            mv "$file" "dist/bulion-visuals-${{ matrix.loader }}-${{ matrix.minecraft }}-nightly.jar"
+          fi
+          gh release upload "$RELEASE" dist/*.jar --clobber
 
-  release:
-    name: Release
-    if: startsWith(github.ref, 'refs/tags/v')
+  publish:
+    name: Publish release
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Publish GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+      - name: Add checksums and publish
         run: |
-          cd dist
-          sha256sum *.jar > SHA256SUMS.txt
-          gh release create "$TAG" *.jar SHA256SUMS.txt --title "Bulion Visuals ${TAG#v}" --generate-notes --verify-tag
+          mkdir dist && cd dist
+          gh release download "$RELEASE" --pattern '*.jar'
+          test "$(ls *.jar | wc -l)" = 4
+          sha256sum *.jar | tee SHA256SUMS.txt
+          gh release upload "$RELEASE" SHA256SUMS.txt --clobber
+          if [ "$RELEASE" = nightly ]; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release edit nightly --notes "Automatyczny build z commita $GITHUB_SHA. Może zawierać niedokończone zmiany."
+          else
+            gh release edit "$RELEASE" --draft=false
+          fi
