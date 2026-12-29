@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "pl.bulion.mixin.core",
+  "compatibilityLevel": "JAVA_8",
+  "client": ["MinecraftClientMixin", "InGameHudMixin", "GameRendererMixin", "InteractionManagerMixin", "LivingEntityMixin", "WorldEventMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

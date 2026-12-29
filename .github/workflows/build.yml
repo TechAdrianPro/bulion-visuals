@@ -1,0 +1,83 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    name: ${{ matrix.loader }} ${{ matrix.minecraft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['1.8.8', '1.8.9']
+        loader: [legacy-fabric, forge]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Build Legacy Fabric jar
+        run: ./gradlew --no-daemon build -Pminecraft_version=${{ matrix.minecraft }}
+
+      - name: Build Forge jar
+        if: matrix.loader == 'forge'
+        run: tools/build-forge.sh ${{ matrix.minecraft }}
+
+      - name: Collect jar
+        run: |
+          mkdir dist
+          if [ "${{ matrix.loader }}" = forge ]; then
+            cp build/libs/bulion-visuals-forge-*.jar dist/
+          else
+            for jar in build/libs/bulion-visuals-1.*.jar; do
+              cp "$jar" "dist/$(basename "$jar" | sed 's/bulion-visuals-/bulion-visuals-legacy-fabric-/')"
+            done
+          fi
+          test "$(ls dist | wc -l)" = 1
+          unzip -tq dist/*.jar
+          (cd dist && sha256sum *.jar)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bulion-visuals-${{ matrix.loader }}-${{ matrix.minecraft }}
+          path: dist/*.jar
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          sha256sum *.jar > SHA256SUMS.txt
+          gh release create "$TAG" *.jar SHA256SUMS.txt --title "Bulion Visuals ${TAG#v}" --generate-notes --verify-tag

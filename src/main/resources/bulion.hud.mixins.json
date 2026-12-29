@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "pl.bulion.mixin.hud",
+  "compatibilityLevel": "JAVA_8",
+  "client": ["CrosshairMixin", "ClickCounterMixin", "ScoreboardMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "bulion",
+  "version": "${version}",
+  "name": "Bulion Visuals",
+  "description": "Kliencki mod z efektami wizualnymi PvP dla Minecraft ${minecraft}.",
+  "authors": ["Autorzy Bulion Visuals"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["pl.bulion.fabric.FabricEntry"] },
+  "mixins": [
+    "bulion.mixins.json",
+    "bulion.hud.mixins.json",
+    "bulion.particles.mixins.json",
+    "bulion.world.mixins.json"
+  ],
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "${minecraft}", "java": ">=8" }
+}

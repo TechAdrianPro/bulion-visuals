@@ -1,0 +1,8 @@
+[{
+  "modid": "bulion",
+  "name": "Bulion Visuals",
+  "description": "Kliencki mod z efektami wizualnymi PvP.",
+  "version": "@VERSION@",
+  "mcversion": "1.8.8 / 1.8.9",
+  "authorList": ["Autorzy Bulion Visuals"]
+}]
