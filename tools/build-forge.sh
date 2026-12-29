@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 V=$1; MOD=$(sed -n 's/^mod_version=//p' gradle.properties)
 case $V in 1.8.8) F=1.8.8-11.15.0.1655
 	SRG=c52c6479413a3779fc745553fa1ca5de17ac0982a6cb1accfff841f93ccc93eb
-	FORGE=d4c30ba1022b74b397ddfd9944839fa86b37809b044ffb158761696301750a04;;
+	FORGE=7053e02698f925aa1c15b6ac5ba19363bfceef6be22b1fb9a7548c819a6a65cf;;
 1.8.9) F=1.8.9-11.15.1.2318-1.8.9
 	SRG=ea6fdd37e68569a378fd149b0ab7cfede1de7fa3e794f4ed81f9018366fbdc51
 	FORGE=596512ad5f12f95d8a3170321543d4455d23b8fe649c68580c5f828fe74f6668;;
